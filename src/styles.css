@@ -191,3 +191,19 @@ label small { color: var(--muted); }
 .crud-row label.f-bool { flex: 0 0 70px; }
 .crud-actions { display: flex; gap: 6px; }
 .preview { margin-top: 10px; }
+
+/* Keep form controls inside their boxes (wider monospace text otherwise pushes them out). */
+.panel, .grid-2 > *, .dm-live > *, .crud-row, .crud-row label, .item-form label, .item-form, label.block { min-width: 0; }
+.panel { overflow-wrap: anywhere; }
+.crud-row label input, .crud-row label select, .crud-row label textarea,
+.item-form input, .item-form textarea, .item-form select,
+label.block input, label.block select, label.block textarea,
+.dm-live .panel > select { width: 100%; max-width: 100%; }
+.crud-row label input[type='checkbox'] { width: auto; }
+.row input, .row select { min-width: 0; max-width: 100%; }
+.row.wrap > input { flex: 1 1 140px; }
+.crud-row label { flex: 1 1 130px; }
+.dm-live { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+.login input { min-width: 0; }
+.item-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(70px, 100px); }
+@media (max-width: 600px) { .item-form { grid-template-columns: 1fr; } }
