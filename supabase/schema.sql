@@ -298,6 +298,11 @@ create policy p_tray on tray_items for select using (crawler_id = my_crawler());
 create policy p_quests on quests for select using (can_see(scope, target_id));
 create policy p_broadcasts on broadcasts for select using (can_see(target_type, target_id));
 
+-- ---------- Privileges ----------
+-- Supabase no longer grants new tables to API roles automatically. RLS policies below still decide row access.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
 grant execute on function open_box(uuid), archive_tray_item(uuid), my_profile() to authenticated;
 revoke execute on function resolve_targets(text, uuid) from public, anon, authenticated;
 grant execute on function push_loot_box(text, uuid, jsonb, text, uuid) to authenticated;
