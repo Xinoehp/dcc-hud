@@ -207,3 +207,35 @@ label.block input, label.block select, label.block textarea,
 .login input { min-width: 0; }
 .item-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(70px, 100px); }
 @media (max-width: 600px) { .item-form { grid-template-columns: 1fr; } }
+
+/* ---- Pets ---- */
+.pet-card { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 8px 0; }
+.pet-info { flex: 1; min-width: 200px; }
+.pet-info h3 { margin: 0 0 4px; }
+.pet-sprite { position: relative; image-rendering: pixelated; cursor: pointer; animation: pet-bob 1.6s ease-in-out infinite; }
+.pet-sprite svg { filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35)); }
+.pet-sprite.mood-sad, .pet-sprite.mood-hungry { filter: saturate(0.5); animation-duration: 3s; }
+.pet-sprite.mood-sleepy { filter: brightness(0.75); animation-duration: 4s; }
+.pet-sprite.mood-happy { animation-name: pet-hop; animation-duration: 0.9s; }
+.pet-sprite:active { transform: scale(0.94); }
+.pet-fx { position: absolute; top: -6px; right: -6px; font-size: 20px; animation: pet-float 2s ease-in-out infinite; }
+@keyframes pet-bob { 50% { transform: translateY(-4px); } }
+@keyframes pet-hop { 40% { transform: translateY(-12px); } 55% { transform: translateY(0) scale(1.04, 0.94); } }
+@keyframes pet-float { 50% { transform: translateY(-6px); opacity: 0.6; } }
+.pet-bar { display: grid; grid-template-columns: 90px 1fr 32px; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+.pet-bar .track { height: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); }
+.pet-bar .fill { height: 100%; transition: width 0.4s; }
+.pet-bar .fill.high { background: var(--ok); }
+.pet-bar .fill.mid { background: var(--accent2); }
+.pet-bar .fill.low { background: var(--danger); }
+.pet-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pet-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; }
+.pet-pick.on { outline: 2px solid var(--accent2); }
+.pet-pick .pet-sprite { animation: none; cursor: inherit; }
+.pet-want { color: var(--accent2); font-style: italic; margin: 8px 0 2px; }
+.pet-block { margin-top: 8px; }
+.pet-block summary { cursor: pointer; color: var(--accent); }
+.minigame { background: var(--bg2); border: 2px solid var(--accent); padding: 16px; width: min(96vw, 720px); text-align: center; }
+.mg-stage { position: relative; margin: 8px 0; }
+.mg-stage canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; background: #000; touch-action: none; cursor: crosshair; }
+.mg-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; background: rgba(0, 0, 0, 0.78); }

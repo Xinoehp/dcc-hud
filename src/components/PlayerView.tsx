@@ -4,6 +4,8 @@ import type { Crawler, GlobalState, LootBox, LootTheme, Quest, Squad, TrayItem }
 import { CrawlerHeader } from './CrawlerHeader'
 import { QuestLog } from './QuestLog'
 import { LootPanel } from './LootPanel'
+import { PetPanel } from './PetPanel'
+import type { Pet } from '../lib/pets'
 
 export function PlayerView({ global }: { global: GlobalState | null }) {
   const { profile } = useAuth()
@@ -12,6 +14,7 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
   const { rows: quests } = useTable<Quest>('quests')
   const { rows: boxes } = useTable<LootBox>('loot_boxes')
   const { rows: tray } = useTable<TrayItem>('tray_items')
+  const { rows: pets } = useTable<Pet>('pets')
   const { rows: themes } = useTable<LootTheme>('loot_themes')
 
   const me = crawlers.find((c) => c.id === profile?.crawler_id)
@@ -37,6 +40,7 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
       <div className="grid-2">
         <div>
           <QuestLog quests={quests} />
+          <PetPanel pets={pets} tray={tray} />
         </div>
         <div>
           <LootPanel boxes={boxes} tray={tray} themes={themes} />

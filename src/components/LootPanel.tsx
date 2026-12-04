@@ -115,6 +115,7 @@ export function LootPanel({ boxes, tray, themes }: { boxes: LootBox[]; tray: Tra
             <div className="tray-head">
               <b>{t.name}</b> <span className="rarity">{t.rarity}</span>
               {t.uses !== null && <span className="uses">Uses: {t.uses}</span>}
+              {t.diet && <span className="uses">🍖 Pet food: {t.diet}</span>}
             </div>
             <p>{t.mechanics}</p>
             <p className="flavor">“{t.flavor}”</p>

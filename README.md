@@ -14,7 +14,7 @@ A live game-show HUD for a Dungeon Crawler Carl-style D&D 5e campaign, to run al
 
 ## Setup
 
-1. **Supabase**: create a free project. In the SQL editor run `supabase/schema.sql`, then `supabase/seed.sql`.
+1. **Supabase**: create a free project. In the SQL editor run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/pets.sql`, `supabase/pets_food.sql` and `supabase/pets_games.sql` (pets feature; DM gifts pets from the **Pets** tab, add species/sprites in `src/lib/pets.ts`; pets only eat loot-box items tagged with a "Pet food type"; playing happens via the mini-games in `src/games/`, see `createGame` in `src/games/index.ts` for adding more).
 2. **Auth**: Authentication > URL Configuration: set Site URL to your Pages URL (e.g. `https://USER.github.io/REPO/`) and add `http://localhost:5173/` to Redirect URLs. Email magic links are enabled by default.
 3. **First DM**: in the SQL editor:
    ```sql
@@ -22,7 +22,8 @@ A live game-show HUD for a Dungeon Crawler Carl-style D&D 5e campaign, to run al
    ```
    Sign in, then use the DM panel's Crawlers and Access tabs to add crawlers and the guest list (8 players).
 4. **Local**: copy `.env.example` to `.env`, fill in the project URL and anon key (Settings > API), then `npm install` and `npm run dev`.
-5. **Deploy**: push to `main`. In repo Settings > Pages choose "GitHub Actions". Add repo secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+5. **Demo mode (no Supabase)**: run `npm run dev` and open `http://localhost:5173/?demo=dm` (or `?demo=player`). An in-memory fake backend with sample data is used, so you can test awards, loot boxes, broadcasts and themes instantly. State resets on reload. Set `VITE_DEMO=true` to force it on.
+6. **Deploy**: push to `main`. In repo Settings > Pages choose "GitHub Actions". Add repo secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
 The anon key is public by design. Row-level security is what protects data: players can read only their own crawler, squad-mates, quests and broadcasts targeted at them, and can write only through the `open_box` and `archive_tray_item` functions.
 

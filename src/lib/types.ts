@@ -58,6 +58,7 @@ export interface TrayItem {
   mechanics: string
   flavor: string
   uses: number | null
+  diet?: string | null
   archived: boolean
   created_at: string
 }
@@ -79,4 +80,4 @@ export interface Broadcast {
   halaster_text: string
   tier: Tier | null
 }
-export interface CustomItem { name: string; rarity: string; mechanics: string; flavor: string; uses?: number }
+export interface CustomItem { name: string; rarity: string; mechanics: string; flavor: string; uses?: number; diet?: string }

@@ -7,18 +7,21 @@ import { CrudTable, type Field } from './CrudTable'
 import { TargetSelector } from './TargetSelector'
 import { BackupPanel } from './BackupPanel'
 import { FloorTimer } from './CrawlerHeader'
+import { PetsAdmin } from './PetsAdmin'
+import { DIETS, type Pet } from '../lib/pets'
 
-const TABS = ['Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Access', 'Backup'] as const
+const TABS = ['Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Pets', 'Access', 'Backup'] as const
 const blankItem: CustomItem = { name: '', rarity: 'Rare', mechanics: '', flavor: '' }
 const tierOpts = TIERS.map((t) => ({ value: t, label: TIER_LABEL[t] }))
 
 function ItemForm({ value, onChange }: { value: CustomItem; onChange: (i: CustomItem) => void }) {
-  const set = (k: keyof CustomItem, v: string) => onChange({ ...value, [k]: k === 'uses' ? (v === '' ? undefined : Number(v)) : v })
+  const set = (k: keyof CustomItem, v: string) => onChange({ ...value, [k]: k === 'uses' ? (v === '' ? undefined : Number(v)) : k === 'diet' && v === '' ? undefined : v })
   return (
     <div className="item-form">
       <label><small>Item name</small><input value={value.name} onChange={(e) => set('name', e.target.value)} /></label>
       <label><small>Rarity</small><input value={value.rarity} onChange={(e) => set('rarity', e.target.value)} /></label>
       <label><small>Uses (optional)</small><input type="number" value={value.uses ?? ''} onChange={(e) => set('uses', e.target.value)} /></label>
+      <label><small>Pet food type</small><select value={value.diet ?? ''} onChange={(e) => set('diet', e.target.value)}><option value="">Not food</option>{DIETS.map((d) => <option key={d} value={d}>{d}</option>)}</select></label>
       <label className="wide"><small>Mechanical effect</small><textarea rows={2} value={value.mechanics} onChange={(e) => set('mechanics', e.target.value)} /></label>
       <label className="wide"><small>Sarcastic AI flavor</small><textarea rows={2} value={value.flavor} onChange={(e) => set('flavor', e.target.value)} /></label>
     </div>
@@ -159,10 +162,12 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
   const quests = useTable<Quest>('quests', true, 'title')
   const boxes = useTable<LootBox>('loot_boxes')
   const tray = useTable<TrayItem>('tray_items')
+  const pets = useTable<Pet>('pets')
   const access = useTable<{ email: string; role: string; crawler_id: string | null }>('allowed_users', true, 'email')
 
   const crawlerOpts = crawlers.rows.map((c) => ({ value: c.id, label: c.name }))
   const squadOpts = squads.rows.map((s) => ({ value: s.id, label: s.name }))
+  const dietOpts = DIETS.map((d) => ({ value: d, label: d }))
   const themeOpts = themes.rows.map((t) => ({ value: t.id, label: t.name }))
   const targetOpts = [
     ...crawlers.rows.map((c) => ({ value: c.id, label: `Crawler: ${c.name}` })),
@@ -195,6 +200,7 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
     { key: 'rarity', label: 'Rarity', type: 'text' },
     { key: 'mechanics', label: 'Mechanics', type: 'textarea' },
     { key: 'flavor', label: 'Flavor', type: 'textarea' },
+    { key: 'diet', label: 'Pet food type', type: 'select', options: dietOpts, nullable: true },
     { key: 'weight', label: 'Weight', type: 'number' },
   ]
   const questFields: Field[] = [
@@ -280,12 +286,15 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
                 { key: 'mechanics', label: 'Mechanics', type: 'textarea' },
                 { key: 'flavor', label: 'Flavor', type: 'textarea' },
                 { key: 'uses', label: 'Uses left', type: 'number', nullable: true },
+                { key: 'diet', label: 'Pet food type', type: 'select', options: dietOpts, nullable: true },
                 { key: 'archived', label: 'Archived', type: 'bool' },
               ]}
             />
           </section>
         </>
       )}
+
+      {tab === 'Pets' && <PetsAdmin pets={pets.rows} crawlers={crawlers.rows} squads={squads.rows} reload={pets.reload} />}
 
       {tab === 'Access' && (
         <section className="panel">
