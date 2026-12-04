@@ -239,3 +239,13 @@ label.block input, label.block select, label.block textarea,
 .mg-stage { position: relative; margin: 8px 0; }
 .mg-stage canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; background: #000; touch-action: none; cursor: crosshair; }
 .mg-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; background: rgba(0, 0, 0, 0.78); }
+
+/* Ledger / wallet / table remote */
+.wallet-balance { font-size: 2rem; font-weight: 700; margin: 4px 0 10px; }
+.wallet-balance small { font-size: 0.9rem; opacity: 0.7; }
+.ledger-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 0.9rem; }
+.chips button.on { outline: 2px solid currentColor; }
+.chips small { opacity: 0.7; margin-left: 4px; }
+.preset-grid { margin: 12px 0; }
+.preset-grid button { flex: 1 1 200px; padding: 12px; }
+.big-btn { padding: 14px 20px; font-size: 1.1rem; }

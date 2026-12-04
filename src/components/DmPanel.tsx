@@ -8,9 +8,11 @@ import { TargetSelector } from './TargetSelector'
 import { BackupPanel } from './BackupPanel'
 import { FloorTimer } from './CrawlerHeader'
 import { PetsAdmin } from './PetsAdmin'
+import { TableRemote } from './TableRemote'
+import type { LedgerRow, Moment } from '../lib/ledger'
 import { DIETS, type Pet } from '../lib/pets'
 
-const TABS = ['Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Pets', 'Access', 'Backup'] as const
+const TABS = ['Table', 'Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Pets', 'Access', 'Backup'] as const
 const blankItem: CustomItem = { name: '', rarity: 'Rare', mechanics: '', flavor: '' }
 const tierOpts = TIERS.map((t) => ({ value: t, label: TIER_LABEL[t] }))
 
@@ -163,6 +165,8 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
   const boxes = useTable<LootBox>('loot_boxes')
   const tray = useTable<TrayItem>('tray_items')
   const pets = useTable<Pet>('pets')
+  const ledger = useTable<LedgerRow>('ledger')
+  const moments = useTable<Moment>('moments')
   const access = useTable<{ email: string; role: string; crawler_id: string | null }>('allowed_users', true, 'email')
 
   const crawlerOpts = crawlers.rows.map((c) => ({ value: c.id, label: c.name }))
@@ -219,6 +223,8 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
       <div className="tabs big">
         {TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
       </div>
+
+      {tab === 'Table' && <TableRemote crawlers={crawlers.rows} ledger={ledger.rows} moments={moments.rows} reloadMoments={moments.reload} />}
 
       {tab === 'Live' && <Live global={global} crawlers={crawlers.rows} squads={squads.rows} achievements={achievements.rows} themes={themes.rows} />}
 

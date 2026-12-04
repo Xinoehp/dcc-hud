@@ -5,7 +5,9 @@ import { CrawlerHeader } from './CrawlerHeader'
 import { QuestLog } from './QuestLog'
 import { LootPanel } from './LootPanel'
 import { PetPanel } from './PetPanel'
+import { Wallet } from './Wallet'
 import type { Pet } from '../lib/pets'
+import type { LedgerRow } from '../lib/ledger'
 
 export function PlayerView({ global }: { global: GlobalState | null }) {
   const { profile } = useAuth()
@@ -15,6 +17,7 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
   const { rows: boxes } = useTable<LootBox>('loot_boxes')
   const { rows: tray } = useTable<TrayItem>('tray_items')
   const { rows: pets } = useTable<Pet>('pets')
+  const { rows: ledger } = useTable<LedgerRow>('ledger')
   const { rows: themes } = useTable<LootTheme>('loot_themes')
 
   const me = crawlers.find((c) => c.id === profile?.crawler_id)
@@ -43,6 +46,7 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
           <PetPanel pets={pets} tray={tray} />
         </div>
         <div>
+          <Wallet me={me} crawlers={crawlers} ledger={ledger} />
           <LootPanel boxes={boxes} tray={tray} themes={themes} />
         </div>
       </div>

@@ -14,7 +14,7 @@ A live game-show HUD for a Dungeon Crawler Carl-style D&D 5e campaign, to run al
 
 ## Setup
 
-1. **Supabase**: create a free project. In the SQL editor run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/pets.sql`, `supabase/pets_food.sql` and `supabase/pets_games.sql` (pets feature; DM gifts pets from the **Pets** tab, add species/sprites in `src/lib/pets.ts`; pets only eat loot-box items tagged with a "Pet food type"; playing happens via the mini-games in `src/games/`, see `createGame` in `src/games/index.ts` for adding more).
+1. **Supabase**: create a free project. In the SQL editor run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/pets.sql`, `supabase/pets_food.sql` and `supabase/pets_games.sql` (pets feature; DM gifts pets from the **Pets** tab, add species/sprites in `src/lib/pets.ts`; pets only eat loot-box items tagged with a "Pet food type"; playing happens via the mini-games in `src/games/`, see `createGame` in `src/games/index.ts` for adding more), then `supabase/ledger.sql` (points wallets, crew pool, and the DM **Table** tab with one-tap awards and moment markers; presets live in `src/lib/ledger.ts`).
 2. **Auth**: Authentication > URL Configuration: set Site URL to your Pages URL (e.g. `https://USER.github.io/REPO/`) and add `http://localhost:5173/` to Redirect URLs. Email magic links are enabled by default.
 3. **First DM**: in the SQL editor:
    ```sql

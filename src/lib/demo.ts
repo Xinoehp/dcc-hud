@@ -51,6 +51,8 @@ const tables: Record<string, Row[]> = {
     { id: uid(), title: 'Glitched objective', status: 'glitched', scope: 'crawler', target_id: CARL, syndicate_text: 'ERR_QUEST_NULL', halaster_text: 'Even I am confused.' },
   ],
   broadcasts: [],
+  ledger: [{ id: uid(), crawler_id: CARL, squad_id: null, amount: 300, kind: 'award', reason: 'Starting stipend', created_at: now() }, { id: uid(), crawler_id: DONUT, squad_id: null, amount: 300, kind: 'award', reason: 'Starting stipend', created_at: now() }],
+  moments: [],
 }
 
 const listeners = new Set<Listener>()
@@ -63,7 +65,8 @@ const myCrawler = () => (demoRole === 'player' ? CARL : null)
 function visible(table: string, rows: Row[]) {
   if (demoRole === 'dm') return rows
   if (table === 'loot_boxes' || table === 'tray_items' || table === 'pets') return rows.filter((r) => r.crawler_id === CARL)
-  if (table === 'allowed_users') return []
+  if (table === 'allowed_users' || table === 'moments') return []
+  if (table === 'ledger') return rows.filter((r) => r.crawler_id === CARL || r.squad_id === SQUAD)
   return rows
 }
 
@@ -80,8 +83,51 @@ function pushBox(crawlerId: string, tier: string, theme: string | null) {
   emit('loot_boxes', 'INSERT', row)
 }
 
+const sumLedger = (key: 'crawler_id' | 'squad_id', id: string) =>
+  tables.ledger.filter((r) => r[key] === id).reduce((s, r) => s + r.amount, 0)
+
+function addLedger(row: Row) {
+  const full = { id: uid(), crawler_id: null, squad_id: null, created_at: now(), ...row }
+  tables.ledger.push(full)
+  emit('ledger', 'INSERT', full)
+}
+
 const rpcs: Record<string, (a: Row) => any> = {
   my_profile: () => ({ email: demoRole === 'dm' ? 'dm@demo.test' : 'carl@demo.test', role: demoRole, crawler_id: myCrawler() }),
+  award_points: (a) => {
+    if (demoRole !== 'dm') throw new Error('DM only')
+    const label = String(a.p_reason ?? '').trim() || (a.p_amount > 0 ? 'Points awarded' : 'Points docked')
+    const text = `${a.p_amount > 0 ? '+' : ''}${a.p_amount} points: ${label}`
+    for (const id of a.p_crawlers as string[]) {
+      addLedger({ crawler_id: id, amount: a.p_amount, kind: 'award', reason: label })
+      const b = { id: uid(), kind: 'broadcast', target_type: 'crawler', target_id: id, syndicate_text: text, halaster_text: text, tier: null }
+      tables.broadcasts.push(b)
+      emit('broadcasts', 'INSERT', b)
+    }
+    return a.p_crawlers.length
+  },
+  transfer_points: (a) => {
+    const me = demoRole === 'player' ? CARL : null
+    const to = tables.crawlers.find((c) => c.id === a.p_to)
+    const from = tables.crawlers.find((c) => c.id === me)
+    if (!from || !to || to.id === from.id) throw new Error('Crawler not found')
+    if (!(a.p_amount > 0)) throw new Error('Amount must be positive')
+    if (sumLedger('crawler_id', from.id) < a.p_amount) throw new Error('Not enough points')
+    addLedger({ crawler_id: from.id, amount: -a.p_amount, kind: 'transfer', reason: `Sent to ${to.name}` })
+    addLedger({ crawler_id: to.id, amount: a.p_amount, kind: 'transfer', reason: `From ${from.name}` })
+    return null
+  },
+  pool_points: (a) => {
+    const me = demoRole === 'player' ? CARL : null
+    const from = tables.crawlers.find((c) => c.id === me)
+    if (!from?.squad_id) throw new Error('You are not in a crew')
+    if (!a.p_amount) throw new Error('Amount must not be zero')
+    if (a.p_amount > 0 && sumLedger('crawler_id', from.id) < a.p_amount) throw new Error('Not enough points')
+    if (a.p_amount < 0 && sumLedger('squad_id', from.squad_id) < -a.p_amount) throw new Error('The crew pool does not have enough')
+    addLedger({ crawler_id: from.id, amount: -a.p_amount, kind: 'pool', reason: a.p_amount > 0 ? 'Paid into crew pool' : 'Drew from crew pool' })
+    addLedger({ squad_id: from.squad_id, amount: a.p_amount, kind: 'pool', reason: `${from.name} ${a.p_amount > 0 ? 'paid in' : 'drew out'}` })
+    return null
+  },
   push_loot_box: (a) => {
     const ids = targets(a.p_type, a.p_target)
     ids.forEach((id) => pushBox(id, a.p_tier, a.p_theme))
