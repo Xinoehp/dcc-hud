@@ -7,6 +7,8 @@ export interface LedgerRow {
   reason: string
   created_at: string
 }
+// One row per wallet (crawler_id set) or crew pool (squad_id set), from the ledger_balances view.
+export interface BalanceRow { crawler_id: string | null; squad_id: string | null; balance: number }
 export interface Moment { id: string; note: string; created_at: string }
 
 // One-tap awards for the DM's live remote. Amounts are a starting point; tweak freely.
@@ -23,8 +25,12 @@ export const POINT_PRESETS: { label: string; amount: number }[] = [
 export const newestFirst = <T extends { created_at: string }>(rows: T[]) =>
   [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))
 
-export const balanceOf = (rows: LedgerRow[], crawlerId: string) =>
-  rows.filter((r) => r.crawler_id === crawlerId).reduce((s, r) => s + r.amount, 0)
+// The ledger is fetched newest-first and capped for history lists; balances come from the view and are never truncated.
+export const LEDGER_FETCH = { newestFirst: true, limit: 300, listen: 'ledger' } as const
+export const BALANCE_FETCH = { listen: 'ledger' } as const
 
-export const poolOf = (rows: LedgerRow[], squadId: string) =>
-  rows.filter((r) => r.squad_id === squadId).reduce((s, r) => s + r.amount, 0)
+export const balanceOf = (rows: BalanceRow[], crawlerId: string) =>
+  rows.find((r) => r.crawler_id === crawlerId)?.balance ?? 0
+
+export const poolOf = (rows: BalanceRow[], squadId: string) =>
+  rows.find((r) => r.squad_id === squadId)?.balance ?? 0

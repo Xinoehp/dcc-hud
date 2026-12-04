@@ -234,4 +234,10 @@ grant select, insert, update, delete on shop_items, listings, bets, bet_options,
 grant execute on function buy_item(uuid), list_item(uuid, int), cancel_listing(uuid), buy_listing(uuid),
   create_bet(text, text[]), place_bet(uuid, int), resolve_bet(uuid, uuid), void_bet(uuid) to authenticated;
 
-alter publication supabase_realtime add table shop_items, listings, bets, bet_options, bet_wagers;
+do $$ declare t text; begin
+  foreach t in array array['shop_items','listings','bets','bet_options','bet_wagers'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table %I', t);
+    end if;
+  end loop;
+end $$;

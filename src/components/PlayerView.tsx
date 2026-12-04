@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useTable } from '../lib/useTable'
 import type { Crawler, GlobalState, LootBox, LootTheme, Quest, Squad, TrayItem } from '../lib/types'
@@ -8,9 +9,19 @@ import { PetPanel } from './PetPanel'
 import { Wallet } from './Wallet'
 import { Marketplace } from './Marketplace'
 import type { Pet } from '../lib/pets'
-import type { LedgerRow } from '../lib/ledger'
+import type { BalanceRow, LedgerRow } from '../lib/ledger'
+import { BALANCE_FETCH, LEDGER_FETCH } from '../lib/ledger'
+
+// On phones the page is split into these panes; on wide screens every pane shows (see .pv-pane in styles.css).
+const PANES = [
+  { key: 'quests', label: '📜 Quests' },
+  { key: 'pets', label: '🐾 Pets' },
+  { key: 'money', label: '💰 Money' },
+  { key: 'loot', label: '🎁 Loot' },
+] as const
 
 export function PlayerView({ global }: { global: GlobalState | null }) {
+  const [pane, setPane] = useState<(typeof PANES)[number]['key']>('quests')
   const { profile } = useAuth()
   const { rows: crawlers } = useTable<Crawler>('crawlers')
   const { rows: squads } = useTable<Squad>('squads')
@@ -18,7 +29,8 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
   const { rows: boxes } = useTable<LootBox>('loot_boxes')
   const { rows: tray } = useTable<TrayItem>('tray_items')
   const { rows: pets } = useTable<Pet>('pets')
-  const { rows: ledger } = useTable<LedgerRow>('ledger')
+  const { rows: ledger } = useTable<LedgerRow>('ledger', true, undefined, LEDGER_FETCH)
+  const { rows: balances } = useTable<BalanceRow>('ledger_balances', true, undefined, BALANCE_FETCH)
   const { rows: themes } = useTable<LootTheme>('loot_themes')
 
   const me = crawlers.find((c) => c.id === profile?.crawler_id)
@@ -41,15 +53,20 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
           </div>
         </section>
       )}
+      <nav className="tabs pv-tabs">
+        {PANES.map((p) => <button key={p.key} className={pane === p.key ? 'on' : ''} onClick={() => setPane(p.key)}>{p.label}</button>)}
+      </nav>
       <div className="grid-2">
         <div>
-          <QuestLog quests={quests} />
-          <PetPanel pets={pets} tray={tray} />
+          <div className={`pv-pane ${pane === 'quests' ? 'active' : ''}`}><QuestLog quests={quests} /></div>
+          <div className={`pv-pane ${pane === 'pets' ? 'active' : ''}`}><PetPanel pets={pets} tray={tray} /></div>
         </div>
         <div>
-          <Wallet me={me} crawlers={crawlers} ledger={ledger} />
-          <Marketplace me={me} crawlers={crawlers} ledger={ledger} tray={tray} />
-          <LootPanel boxes={boxes} tray={tray} themes={themes} />
+          <div className={`pv-pane ${pane === 'money' ? 'active' : ''}`}>
+            <Wallet me={me} crawlers={crawlers} ledger={ledger} balances={balances} />
+            <Marketplace me={me} crawlers={crawlers} balances={balances} tray={tray} />
+          </div>
+          <div className={`pv-pane ${pane === 'loot' ? 'active' : ''}`}><LootPanel boxes={boxes} tray={tray} themes={themes} /></div>
         </div>
       </div>
     </div>

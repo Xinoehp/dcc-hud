@@ -67,6 +67,7 @@ declare me uuid := my_crawler(); sq uuid := my_squad(); bal int; pool int;
 begin
   if me is null or sq is null then raise exception 'You are not in a crew'; end if;
   if p_amount is null or p_amount = 0 then raise exception 'Amount must not be zero'; end if;
+  perform 1 from crawlers where id = me for update;  -- same lock every spend uses, so no double-spend
   perform 1 from squads where id = sq for update;
   select coalesce(sum(amount), 0) into bal from ledger where crawler_id = me;
   select coalesce(sum(amount), 0) into pool from ledger where squad_id = sq;
@@ -78,6 +79,12 @@ begin
     values (sq, p_amount, 'pool', (select name from crawlers where id = me) ||
             case when p_amount > 0 then ' paid in' else ' drew out' end);
 end $$;
+
+-- Balances computed in the database so the client never sums a truncated (1000-row) ledger.
+-- security_invoker makes the view obey ledger's RLS: players see only their own and their crew's totals.
+create or replace view ledger_balances with (security_invoker = true) as
+  select crawler_id, squad_id, sum(amount)::int as balance from ledger group by crawler_id, squad_id;
+grant select on ledger_balances to authenticated;
 
 alter table ledger enable row level security;
 alter table moments enable row level security;
@@ -93,4 +100,10 @@ grant select, insert, update, delete on ledger, moments to authenticated;
 grant execute on function award_points(uuid[], int, text), transfer_points(uuid, int, text),
   pool_points(int) to authenticated;
 
-alter publication supabase_realtime add table ledger, moments;
+do $$ declare t text; begin
+  foreach t in array array['ledger','moments'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table %I', t);
+    end if;
+  end loop;
+end $$;

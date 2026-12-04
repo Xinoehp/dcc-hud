@@ -258,3 +258,25 @@ label.block input, label.block select, label.block textarea,
 .bet-option.mine { border-color: rgba(255,255,255,0.3); }
 .bet-option.won { background: rgba(80,200,120,0.18); }
 .recap-box { width: 100%; font-family: monospace; margin: 8px 0; }
+
+/* ---- Phone layout (players are mostly on phones; the DM runs the Table tab one-handed) ---- */
+.pv-tabs { display: none; }
+@media (max-width: 800px) {
+  .pv-tabs { display: flex; position: sticky; top: 50px; z-index: 45; background: var(--bg); padding: 6px 0; margin-bottom: 8px; }
+  .pv-tabs button { flex: 1; }
+  .pv-pane { display: none; }
+  .pv-pane.active { display: block; }
+  button, select, input { min-height: 44px; }
+  .tabs button { min-height: 40px; }
+  .shop-grid { grid-template-columns: 1fr; }
+  .preset-grid button { flex: 1 1 100%; }
+  .row.wrap > select { flex: 1 1 100%; }
+  .wallet-balance { font-size: 1.7rem; }
+  .minigame { max-height: 96vh; overflow-y: auto; padding: 10px; }
+  .recap-box { font-size: 12px; }
+  .tabs.big { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+  .tabs.big button { flex: 0 0 auto; }
+  /* keep the one thing the DM must hit mid-session reachable with a thumb */
+  .moment-bar { position: sticky; bottom: 0; background: var(--panel); padding: 8px 0; z-index: 30; }
+  .moment-bar .big-btn { flex: 1 1 100%; }
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTable } from '../lib/useTable'
-import { balanceOf, type LedgerRow } from '../lib/ledger'
+import { balanceOf, type BalanceRow } from '../lib/ledger'
 import type { Bet, BetOption, Listing, ShopItem, Wager } from '../lib/economy'
 import type { Crawler, TrayItem } from '../lib/types'
 import { Shop } from './Shop'
@@ -9,14 +9,14 @@ import { Bets } from './Bets'
 
 const TABS = ['Shop', 'Exchange', 'Bets'] as const
 
-export function Marketplace({ me, crawlers, ledger, tray }: { me: Crawler; crawlers: Crawler[]; ledger: LedgerRow[]; tray: TrayItem[] }) {
+export function Marketplace({ me, crawlers, balances, tray }: { me: Crawler; crawlers: Crawler[]; balances: BalanceRow[]; tray: TrayItem[] }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Shop')
   const { rows: shop } = useTable<ShopItem>('shop_items')
   const { rows: listings } = useTable<Listing>('listings')
   const { rows: bets } = useTable<Bet>('bets')
   const { rows: options } = useTable<BetOption>('bet_options')
   const { rows: wagers } = useTable<Wager>('bet_wagers')
-  const balance = balanceOf(ledger, me.id)
+  const balance = balanceOf(balances, me.id)
   const openBets = bets.filter((b) => b.status === 'open').length
 
   return (

@@ -71,9 +71,22 @@ const emit = (table: string, event: string, row: Row) =>
 
 const myCrawler = () => (demoRole === 'player' ? CARL : null)
 
+// Mirrors the ledger_balances view; RLS is applied afterwards by visible().
+function balanceRows(): Row[] {
+  const sums = new Map<string, Row>()
+  for (const r of tables.ledger) {
+    const key = `${r.crawler_id}|${r.squad_id}`
+    const s = sums.get(key) ?? { crawler_id: r.crawler_id, squad_id: r.squad_id, balance: 0 }
+    s.balance += r.amount
+    sums.set(key, s)
+  }
+  return [...sums.values()]
+}
+
 // Mimics the row-level security the real database applies to players.
 function visible(table: string, rows: Row[]) {
   if (demoRole === 'dm') return rows
+  if (table === 'ledger_balances') return rows.filter((r) => r.crawler_id === CARL || r.squad_id === SQUAD)
   if (table === 'loot_boxes' || table === 'tray_items' || table === 'pets') return rows.filter((r) => r.crawler_id === CARL)
   if (table === 'allowed_users' || table === 'moments') return []
   if (table === 'listings') return rows.filter((r) => r.status === 'open' || r.seller_id === CARL || r.buyer_id === CARL)
@@ -359,12 +372,17 @@ class Query {
   private payload: any
   private filters: [string, unknown][] = []
   private orderCol: string | null = null
+  private desc = false
+  private max: number | null = null
+  private from = 0
   private conflict = 'id'
 
   constructor(private table: string) {}
 
   select() { return this }
-  order(col: string) { this.orderCol = col; return this }
+  range(a: number, b: number) { this.from = a; this.max = b - a + 1; return this }
+  order(col: string, o?: { ascending?: boolean }) { this.orderCol = col; this.desc = o?.ascending === false; return this }
+  limit(n: number) { this.max = n; return this }
   insert(p: any) { this.op = 'insert'; this.payload = p; return this }
   update(p: any) { this.op = 'update'; this.payload = p; return this }
   upsert(p: any, o?: { onConflict?: string }) { this.op = 'upsert'; this.payload = p; this.conflict = o?.onConflict ?? 'id'; return this }
@@ -372,14 +390,15 @@ class Query {
   eq(c: string, v: unknown) { this.filters.push([c, v]); return this }
 
   private run() {
-    const rows = tables[this.table]
+    const rows = this.table === 'ledger_balances' ? balanceRows() : tables[this.table]
     if (!rows) return { data: null, error: { message: `Unknown table ${this.table}` } }
     const match = (r: Row) => this.filters.every(([c, v]) => r[c] === v)
     switch (this.op) {
       case 'select': {
         let out = visible(this.table, rows).filter(match)
         const o = this.orderCol
-        if (o) out = [...out].sort((a, b) => String(a[o]).localeCompare(String(b[o])))
+        if (o) out = [...out].sort((a, b) => (this.desc ? -1 : 1) * String(a[o]).localeCompare(String(b[o])))
+        if (this.max) out = out.slice(this.from, this.from + this.max)
         return { data: out.map((r) => ({ ...r })), error: null }
       }
       case 'insert':

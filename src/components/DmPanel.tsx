@@ -12,7 +12,8 @@ import { TableRemote } from './TableRemote'
 import { EconomyAdmin } from './EconomyAdmin'
 import { Recap } from './Recap'
 import type { Bet, BetOption, Listing, ShopItem, Wager } from '../lib/economy'
-import type { LedgerRow, Moment } from '../lib/ledger'
+import type { BalanceRow, LedgerRow, Moment } from '../lib/ledger'
+import { BALANCE_FETCH, LEDGER_FETCH } from '../lib/ledger'
 import { DIETS, type Pet } from '../lib/pets'
 
 const TABS = ['Table', 'Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Pets', 'Economy', 'Recap', 'Access', 'Backup'] as const
@@ -168,7 +169,8 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
   const boxes = useTable<LootBox>('loot_boxes')
   const tray = useTable<TrayItem>('tray_items')
   const pets = useTable<Pet>('pets')
-  const ledger = useTable<LedgerRow>('ledger')
+  const ledger = useTable<LedgerRow>('ledger', true, undefined, LEDGER_FETCH)
+  const balances = useTable<BalanceRow>('ledger_balances', true, undefined, BALANCE_FETCH)
   const moments = useTable<Moment>('moments')
   const shop = useTable<ShopItem>('shop_items')
   const listings = useTable<Listing>('listings')
@@ -232,7 +234,7 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
         {TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
       </div>
 
-      {tab === 'Table' && <TableRemote crawlers={crawlers.rows} ledger={ledger.rows} moments={moments.rows} reloadMoments={moments.reload} />}
+      {tab === 'Table' && <TableRemote crawlers={crawlers.rows} balances={balances.rows} moments={moments.rows} reloadMoments={moments.reload} />}
 
       {tab === 'Live' && <Live global={global} crawlers={crawlers.rows} squads={squads.rows} achievements={achievements.rows} themes={themes.rows} />}
 

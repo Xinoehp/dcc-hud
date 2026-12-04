@@ -14,7 +14,7 @@ A live game-show HUD for a Dungeon Crawler Carl-style D&D 5e campaign, to run al
 
 ## Setup
 
-1. **Supabase**: create a free project. In the SQL editor run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/pets.sql`, `supabase/pets_food.sql` and `supabase/pets_games.sql` (pets feature; DM gifts pets from the **Pets** tab, add species/sprites in `src/lib/pets.ts`; pets only eat loot-box items tagged with a "Pet food type"; playing happens via the mini-games in `src/games/`, see `createGame` in `src/games/index.ts` for adding more), then `supabase/ledger.sql` (points wallets, crew pool, and the DM **Table** tab with one-tap awards and moment markers; presets live in `src/lib/ledger.ts`), then `supabase/economy.sql` (DM-stocked shop, the player-to-player Exchange with a 10% Syndicate fee, parimutuel bets, all managed from the DM **Economy** tab; the **Recap** tab builds a Discord-ready episode summary from the log).
+1. **Supabase**: create a free project. In the SQL editor run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/pets.sql`, `supabase/pets_food.sql` and `supabase/pets_games.sql` (pets feature; DM gifts pets from the **Pets** tab, add species/sprites in `src/lib/pets.ts`; pets only eat loot-box items tagged with a "Pet food type"; playing happens via the mini-games in `src/games/`, see `createGame` in `src/games/index.ts` for adding more), then `supabase/ledger.sql` (points wallets, crew pool, and the DM **Table** tab with one-tap awards and moment markers; presets live in `src/lib/ledger.ts`), then `supabase/economy.sql` (DM-stocked shop, the player-to-player Exchange with a 10% Syndicate fee, parimutuel bets, all managed from the DM **Economy** tab; the **Recap** tab builds a Discord-ready episode summary from the log), and optionally `supabase/seed_economy.sql` (starter shop items). Test steps are in `supabase/VERIFY.md`.
 2. **Auth**: Authentication > URL Configuration: set Site URL to your Pages URL (e.g. `https://USER.github.io/REPO/`) and add `http://localhost:5173/` to Redirect URLs. Email magic links are enabled by default.
 3. **First DM**: in the SQL editor:
    ```sql
@@ -33,4 +33,12 @@ The anon key is public by design. Row-level security is what protects data: play
 - Achievement banners show the title and description from the Syndicate side and the Halaster text as flavor.
 - Players need one click on the page (or the Sound button) before browsers allow audio.
 - Free Supabase projects pause after about a week of inactivity. Resume from the dashboard before a session.
-- Import restores rows by id and never deletes. Awards, boxes and tray items are not part of the backup.
+- Import restores rows by id and never deletes. Loot boxes and the broadcast log are not part of the backup; everything else (crawlers, pets, wallets, shop, Exchange, bets) is. Take a backup before each session.
+
+## Session-night checklist (DM)
+
+Before: optionally run `supabase/seed_economy.sql` for a starter shop, tune prices in **Economy**, open any bets players can wager on, and resume the Supabase project if it is paused.
+During: keep the **Table** tab open on your phone. Tap a point preset to award, and hit **Mark moment** when something memorable happens (no note-taking needed).
+After: resolve open bets, then open **Recap** and paste the generated summary into Discord.
+
+See `supabase/VERIFY.md` for a checklist to confirm the database works before your first session.

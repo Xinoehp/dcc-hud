@@ -1,13 +1,8 @@
-import { useState } from 'react'
-import { callRpc } from '../lib/rpc'
+import { useAction } from '../lib/useAction'
 import type { ShopItem } from '../lib/economy'
 
 export function Shop({ items, balance }: { items: ShopItem[]; balance: number }) {
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const buy = async (i: ShopItem) => {
-    const err = await callRpc('buy_item', { p_item: i.id })
-    setMsg(err ? { ok: false, text: err } : { ok: true, text: `Purchased ${i.name}. Check your tray.` })
-  }
+  const { busy, msg, run } = useAction()
   const live = items.filter((i) => i.active)
   return (
     <>
@@ -25,7 +20,7 @@ export function Shop({ items, balance }: { items: ShopItem[]; balance: number })
               {i.diet && <span className="badge">🍖 pet food: {i.diet}</span>}
               <div className="row">
                 <b>{i.price} pts{i.stock !== null && <small className="muted"> · {i.stock} left</small>}</b>
-                <button disabled={soldOut || balance < i.price} onClick={() => void buy(i)}>{soldOut ? 'Sold out' : balance < i.price ? 'Too pricey' : 'Buy'}</button>
+                <button disabled={busy || soldOut || balance < i.price} onClick={() => void run('buy_item', { p_item: i.id }, `Purchased ${i.name}. Check your tray.`)}>{soldOut ? 'Sold out' : balance < i.price ? 'Too pricey' : 'Buy'}</button>
               </div>
             </div>
           )

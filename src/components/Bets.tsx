@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { callRpc } from '../lib/rpc'
+import { useAction } from '../lib/useAction'
 import { oddsFor, type Bet, type BetOption, type Wager } from '../lib/economy'
 import { newestFirst } from '../lib/ledger'
 import type { Crawler } from '../lib/types'
 
 function BetCard({ bet, options, wagers, me, crawlers, balance }: { bet: Bet; options: BetOption[]; wagers: Wager[]; me: Crawler; crawlers: Crawler[]; balance: number }) {
   const [stake, setStake] = useState('')
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const { busy, msg, run } = useAction()
   const odds = oddsFor(options, wagers)
   const pool = wagers.reduce((s, w) => s + w.amount, 0)
   const myStake = wagers.filter((w) => w.crawler_id === me.id).reduce((s, w) => s + w.amount, 0)
@@ -14,9 +14,7 @@ function BetCard({ bet, options, wagers, me, crawlers, balance }: { bet: Bet; op
   const open = bet.status === 'open'
 
   const place = async (optionId: string) => {
-    const err = await callRpc('place_bet', { p_option: optionId, p_amount: Number(stake) })
-    setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Wager placed.' })
-    if (!err) setStake('')
+    if (await run('place_bet', { p_option: optionId, p_amount: Number(stake) }, 'Wager placed.')) setStake('')
   }
 
   return (
@@ -33,7 +31,7 @@ function BetCard({ bet, options, wagers, me, crawlers, balance }: { bet: Bet; op
               {names.length > 0 && <div><small className="muted">{[...new Set(names)].join(', ')}</small></div>}
             </div>
             {open && (!myOption || myOption === option.id) && (
-              <button disabled={!Number(stake) || Number(stake) > balance} onClick={() => void place(option.id)}>Back this</button>
+              <button disabled={busy || !Number(stake) || Number(stake) > balance} onClick={() => void place(option.id)}>Back this</button>
             )}
           </div>
         )
