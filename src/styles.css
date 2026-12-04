@@ -249,3 +249,12 @@ label.block input, label.block select, label.block textarea,
 .preset-grid { margin: 12px 0; }
 .preset-grid button { flex: 1 1 200px; padding: 12px; }
 .big-btn { padding: 14px 20px; font-size: 1.1rem; }
+
+/* Marketplace */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 10px 0; }
+.shop-card { display: grid; gap: 6px; align-content: start; padding: 10px; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; }
+.shop-card p { margin: 0; }
+.bet-option { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px; border-radius: 4px; border: 1px solid transparent; }
+.bet-option.mine { border-color: rgba(255,255,255,0.3); }
+.bet-option.won { background: rgba(80,200,120,0.18); }
+.recap-box { width: 100%; font-family: monospace; margin: 8px 0; }

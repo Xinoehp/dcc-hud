@@ -9,10 +9,13 @@ import { BackupPanel } from './BackupPanel'
 import { FloorTimer } from './CrawlerHeader'
 import { PetsAdmin } from './PetsAdmin'
 import { TableRemote } from './TableRemote'
+import { EconomyAdmin } from './EconomyAdmin'
+import { Recap } from './Recap'
+import type { Bet, BetOption, Listing, ShopItem, Wager } from '../lib/economy'
 import type { LedgerRow, Moment } from '../lib/ledger'
 import { DIETS, type Pet } from '../lib/pets'
 
-const TABS = ['Table', 'Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Pets', 'Access', 'Backup'] as const
+const TABS = ['Table', 'Live', 'Crawlers', 'Achievements', 'Loot Pools', 'Quests', 'Boxes & Tray', 'Pets', 'Economy', 'Recap', 'Access', 'Backup'] as const
 const blankItem: CustomItem = { name: '', rarity: 'Rare', mechanics: '', flavor: '' }
 const tierOpts = TIERS.map((t) => ({ value: t, label: TIER_LABEL[t] }))
 
@@ -167,6 +170,11 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
   const pets = useTable<Pet>('pets')
   const ledger = useTable<LedgerRow>('ledger')
   const moments = useTable<Moment>('moments')
+  const shop = useTable<ShopItem>('shop_items')
+  const listings = useTable<Listing>('listings')
+  const bets = useTable<Bet>('bets')
+  const betOptions = useTable<BetOption>('bet_options')
+  const wagers = useTable<Wager>('bet_wagers')
   const access = useTable<{ email: string; role: string; crawler_id: string | null }>('allowed_users', true, 'email')
 
   const crawlerOpts = crawlers.rows.map((c) => ({ value: c.id, label: c.name }))
@@ -298,6 +306,14 @@ export function DmPanel({ global }: { global: GlobalState | null }) {
             />
           </section>
         </>
+      )}
+
+      {tab === 'Economy' && (
+        <EconomyAdmin crawlers={crawlers.rows} shop={shop.rows} bets={bets.rows} options={betOptions.rows} wagers={wagers.rows} reloadShop={shop.reload} reloadBets={() => { void bets.reload(); void betOptions.reload(); void wagers.reload() }} />
+      )}
+
+      {tab === 'Recap' && (
+        <Recap crawlers={crawlers.rows} ledger={ledger.rows} moments={moments.rows} bets={bets.rows} options={betOptions.rows} wagers={wagers.rows} listings={listings.rows} />
       )}
 
       {tab === 'Pets' && <PetsAdmin pets={pets.rows} crawlers={crawlers.rows} squads={squads.rows} reload={pets.reload} />}

@@ -6,6 +6,7 @@ import { QuestLog } from './QuestLog'
 import { LootPanel } from './LootPanel'
 import { PetPanel } from './PetPanel'
 import { Wallet } from './Wallet'
+import { Marketplace } from './Marketplace'
 import type { Pet } from '../lib/pets'
 import type { LedgerRow } from '../lib/ledger'
 
@@ -47,6 +48,7 @@ export function PlayerView({ global }: { global: GlobalState | null }) {
         </div>
         <div>
           <Wallet me={me} crawlers={crawlers} ledger={ledger} />
+          <Marketplace me={me} crawlers={crawlers} ledger={ledger} tray={tray} />
           <LootPanel boxes={boxes} tray={tray} themes={themes} />
         </div>
       </div>

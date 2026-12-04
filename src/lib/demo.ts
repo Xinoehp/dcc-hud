@@ -1,6 +1,7 @@
 // In-memory stand-in for the Supabase client so the HUD can be tested without a backend.
 // Enabled with VITE_DEMO=true or by opening the app with ?demo=dm (or ?demo=player).
 import type { Profile } from './types'
+import { MARKET_FEE_PCT } from './economy'
 import { GAMES, applyAction, currentStats, slotOf, speciesById, wantOf, type GameKind, type Pet, type PetAction } from './pets'
 
 type Row = Record<string, any>
@@ -53,6 +54,15 @@ const tables: Record<string, Row[]> = {
   broadcasts: [],
   ledger: [{ id: uid(), crawler_id: CARL, squad_id: null, amount: 300, kind: 'award', reason: 'Starting stipend', created_at: now() }, { id: uid(), crawler_id: DONUT, squad_id: null, amount: 300, kind: 'award', reason: 'Starting stipend', created_at: now() }],
   moments: [],
+  shop_items: [
+    { id: uid(), name: 'Gloop Cola (Family Size)', sponsor: 'Gloop Cola', rarity: 'Common', mechanics: 'Heals 2d4+2 HP.', flavor: 'Now with 40% fewer lawsuits.', uses: 1, diet: null, price: 100, stock: null, active: true, created_at: now() },
+    { id: uid(), name: 'Mighty Oats Trail Mix', sponsor: 'Mighty Oats', rarity: 'Common', mechanics: 'Pet food. Advantage on your next Athletics check.', flavor: 'Performance, in a bag.', uses: 3, diet: 'grain', price: 150, stock: 3, active: true, created_at: now() },
+    { id: uid(), name: '9 Lives Dental Voucher', sponsor: '9 Lives Dental', rarity: 'Uncommon', mechanics: 'Revive at 1 HP once.', flavor: 'We will get you back up. Mostly.', uses: 1, diet: null, price: 500, stock: 1, active: true, created_at: now() },
+  ],
+  listings: [],
+  bets: [],
+  bet_options: [],
+  bet_wagers: [],
 }
 
 const listeners = new Set<Listener>()
@@ -66,6 +76,8 @@ function visible(table: string, rows: Row[]) {
   if (demoRole === 'dm') return rows
   if (table === 'loot_boxes' || table === 'tray_items' || table === 'pets') return rows.filter((r) => r.crawler_id === CARL)
   if (table === 'allowed_users' || table === 'moments') return []
+  if (table === 'listings') return rows.filter((r) => r.status === 'open' || r.seller_id === CARL || r.buyer_id === CARL)
+  if (table === 'shop_items') return rows.filter((r) => r.active)
   if (table === 'ledger') return rows.filter((r) => r.crawler_id === CARL || r.squad_id === SQUAD)
   return rows
 }
@@ -92,8 +104,116 @@ function addLedger(row: Row) {
   emit('ledger', 'INSERT', full)
 }
 
+const requireCrawler = () => {
+  const c = tables.crawlers.find((x) => x.id === myCrawler())
+  if (!c) throw new Error('No crawler linked')
+  return c
+}
+
+function giveTray(crawlerId: string, src: Row) {
+  const row = { id: uid(), crawler_id: crawlerId, name: src.name, rarity: src.rarity, mechanics: src.mechanics, flavor: src.flavor, uses: src.uses ?? null, diet: src.diet ?? null, archived: false, created_at: now() }
+  tables.tray_items.push(row)
+  emit('tray_items', 'INSERT', row)
+  return row
+}
+
+// optionId null = void: everyone gets their stake back. Otherwise winners split the pool pro rata.
+function settleBet(betId: string, optionId: string | null) {
+  if (demoRole !== 'dm') throw new Error('DM only')
+  const bet = tables.bets.find((b) => b.id === betId)
+  if (!bet || bet.status === 'resolved' || bet.status === 'void') throw new Error('Bet is already settled')
+  const ws = tables.bet_wagers.filter((w) => w.bet_id === bet.id)
+  const total = ws.reduce((s, w) => s + w.amount, 0)
+  const win = ws.filter((w) => w.option_id === optionId).reduce((s, w) => s + w.amount, 0)
+  const refund = optionId === null || win === 0
+  const stakes = new Map<string, number>()
+  ws.filter((w) => refund || w.option_id === optionId).forEach((w) => stakes.set(w.crawler_id, (stakes.get(w.crawler_id) ?? 0) + w.amount))
+  stakes.forEach((amt, id) =>
+    addLedger({ crawler_id: id, amount: refund ? amt : Math.floor((amt * total) / win), kind: 'award', reason: `${optionId === null ? 'Bet voided, stake returned' : refund ? 'Bet refunded (no winners)' : 'Won the bet'}: ${bet.question}` }))
+  Object.assign(bet, { status: optionId === null ? 'void' : 'resolved', winner_option: optionId, resolved_at: now() })
+  emit('bets', 'UPDATE', bet)
+  return refund ? 0 : stakes.size
+}
+
 const rpcs: Record<string, (a: Row) => any> = {
   my_profile: () => ({ email: demoRole === 'dm' ? 'dm@demo.test' : 'carl@demo.test', role: demoRole, crawler_id: myCrawler() }),
+  buy_item: (a) => {
+    const me = requireCrawler()
+    const s = tables.shop_items.find((x) => x.id === a.p_item)
+    if (!s || !s.active) throw new Error('That item is not for sale')
+    if (s.stock !== null && s.stock <= 0) throw new Error('Sold out')
+    if (sumLedger('crawler_id', me.id) < s.price) throw new Error('Not enough points')
+    addLedger({ crawler_id: me.id, amount: -s.price, kind: 'spend', reason: `Bought ${s.name}` })
+    if (s.stock !== null) s.stock -= 1
+    emit('shop_items', 'UPDATE', s)
+    return giveTray(me.id, s)
+  },
+  list_item: (a) => {
+    const me = requireCrawler()
+    if (!(a.p_price > 0)) throw new Error('Price must be positive')
+    const t = tables.tray_items.find((x) => x.id === a.p_tray && x.crawler_id === me.id && !x.archived)
+    if (!t) throw new Error('Item not found')
+    const { name, rarity, mechanics, flavor, uses, diet } = t
+    const row = { id: uid(), seller_id: me.id, buyer_id: null, name, rarity, mechanics, flavor, uses, diet, price: a.p_price, status: 'open', created_at: now(), closed_at: null }
+    tables.listings.push(row)
+    tables.tray_items = tables.tray_items.filter((x) => x.id !== t.id)
+    emit('listings', 'INSERT', row)
+    emit('tray_items', 'DELETE', {})
+    return row
+  },
+  cancel_listing: (a) => {
+    const l = tables.listings.find((x) => x.id === a.p_listing)
+    if (!l || l.status !== 'open') throw new Error('Listing is not open')
+    if (demoRole !== 'dm' && l.seller_id !== CARL) throw new Error('Not your listing')
+    giveTray(l.seller_id, l)
+    Object.assign(l, { status: 'cancelled', closed_at: now() })
+    emit('listings', 'UPDATE', l)
+    return null
+  },
+  buy_listing: (a) => {
+    const me = requireCrawler()
+    const l = tables.listings.find((x) => x.id === a.p_listing)
+    if (!l || l.status !== 'open') throw new Error('Listing is not open')
+    if (l.seller_id === me.id) throw new Error('You cannot buy your own listing')
+    if (sumLedger('crawler_id', me.id) < l.price) throw new Error('Not enough points')
+    const fee = Math.floor((l.price * MARKET_FEE_PCT) / 100)
+    addLedger({ crawler_id: me.id, amount: -l.price, kind: 'spend', reason: `Bought ${l.name} on the Exchange` })
+    if (l.price - fee > 0) addLedger({ crawler_id: l.seller_id, amount: l.price - fee, kind: 'transfer', reason: `Sold ${l.name} (Syndicate fee ${fee})` })
+    giveTray(me.id, l)
+    Object.assign(l, { status: 'sold', buyer_id: me.id, closed_at: now() })
+    emit('listings', 'UPDATE', l)
+    return null
+  },
+  create_bet: (a) => {
+    if (demoRole !== 'dm') throw new Error('DM only')
+    const labels = (a.p_options as string[]).map((o) => o.trim()).filter(Boolean)
+    if (labels.length < 2) throw new Error('A bet needs at least two options')
+    const bet = { id: uid(), question: a.p_question, status: 'open', winner_option: null, created_at: now(), resolved_at: null }
+    tables.bets.push(bet)
+    emit('bets', 'INSERT', bet)
+    labels.forEach((label) => {
+      const o = { id: uid(), bet_id: bet.id, label }
+      tables.bet_options.push(o)
+      emit('bet_options', 'INSERT', o)
+    })
+    return bet.id
+  },
+  place_bet: (a) => {
+    const me = requireCrawler()
+    const o = tables.bet_options.find((x) => x.id === a.p_option)
+    const bet = tables.bets.find((x) => x.id === o?.bet_id)
+    if (!o || !bet || bet.status !== 'open') throw new Error('Betting is closed')
+    if (!(a.p_amount > 0)) throw new Error('Wager must be positive')
+    if (tables.bet_wagers.some((w) => w.bet_id === bet.id && w.crawler_id === me.id && w.option_id !== o.id)) throw new Error('You already backed a different outcome')
+    if (sumLedger('crawler_id', me.id) < a.p_amount) throw new Error('Not enough points')
+    addLedger({ crawler_id: me.id, amount: -a.p_amount, kind: 'spend', reason: `Bet: ${bet.question}` })
+    const w = { id: uid(), bet_id: bet.id, option_id: o.id, crawler_id: me.id, amount: a.p_amount, created_at: now() }
+    tables.bet_wagers.push(w)
+    emit('bet_wagers', 'INSERT', w)
+    return null
+  },
+  resolve_bet: (a) => settleBet(a.p_bet, a.p_option),
+  void_bet: (a) => settleBet(a.p_bet, null),
   award_points: (a) => {
     if (demoRole !== 'dm') throw new Error('DM only')
     const label = String(a.p_reason ?? '').trim() || (a.p_amount > 0 ? 'Points awarded' : 'Points docked')
